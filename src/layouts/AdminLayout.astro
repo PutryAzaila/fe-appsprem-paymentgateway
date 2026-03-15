@@ -1,0 +1,120 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+}
+const { title = 'Admin Dashboard - PremiumStore' } = Astro.props;
+const apiBaseUrl = (import.meta.env.PUBLIC_API_BASE_URL || 'http://app-prem.test/api').replace(/\/+$/, '');
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    </noscript>
+    <script is:inline define:vars={{ apiBaseUrl }}>
+      (function(){
+        var apiBase = apiBaseUrl;
+        var validationInFlight = false;
+        var validationTTL = 60000;
+        var s=localStorage.getItem('theme');
+        var d=s?s==='dark':window.matchMedia('(prefers-color-scheme:dark)').matches;
+        if(d)document.documentElement.classList.add('dark');
+
+        var token=localStorage.getItem('admin_token');
+        var validatedAt=Number(sessionStorage.getItem('admin_auth_validated_at') || '0');
+        var validatedToken=sessionStorage.getItem('admin_auth_validated_token');
+        var isLoginPage=window.location.pathname==='/admin/login';
+        var hasRecentValidation=token && validatedToken===token && Date.now()-validatedAt <= validationTTL;
+
+        function clearSession(){
+          localStorage.removeItem('admin_token');
+          localStorage.removeItem('admin_user');
+          sessionStorage.removeItem('admin_auth_validated_at');
+          sessionStorage.removeItem('admin_auth_validated_token');
+          document.cookie='admin_token=; Path=/; Max-Age=0; SameSite=Lax';
+        }
+
+        function goLogin(){ window.location.replace('/admin/login'); }
+        function goAdmin(){ window.location.replace('/admin'); }
+
+        if(!token&&!isLoginPage){
+          goLogin();
+          return;
+        }
+
+        if(!token&&isLoginPage){
+          return;
+        }
+
+        if(hasRecentValidation){
+          if(isLoginPage){
+            goAdmin();
+          }
+          return;
+        }
+
+        if(validationInFlight){
+          return;
+        }
+
+        validationInFlight = true;
+
+        fetch(apiBase + '/admin/me', {
+          cache: 'no-store',
+          headers: {
+            Accept: 'application/json',
+            Authorization: 'Bearer ' + token,
+          }
+        })
+          .then(function(res){
+            if(!res.ok){
+              clearSession();
+              if(!isLoginPage) goLogin();
+              return null;
+            }
+            return res.json().catch(function(){ return null; });
+          })
+          .then(function(payload){
+            if(!payload) return;
+
+            var data = payload && payload.data ? payload.data : payload;
+            var rawUser = data && data.user ? data.user : data;
+            if(rawUser){
+              localStorage.setItem('admin_user', JSON.stringify({
+                id: String(rawUser.id || ''),
+                username: rawUser.name || rawUser.username || 'Admin',
+                email: rawUser.email || '',
+                role: rawUser.role === 'superadmin' ? 'superadmin' : 'admin',
+              }));
+              sessionStorage.setItem('admin_auth_validated_at', String(Date.now()));
+              sessionStorage.setItem('admin_auth_validated_token', token);
+            }
+
+            if(isLoginPage) goAdmin();
+          })
+          .catch(function(){
+            clearSession();
+            if(!isLoginPage) goLogin();
+          })
+          .finally(function(){
+            validationInFlight = false;
+          });
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg)] text-[var(--fg)] antialiased">
+    <slot />
+  </body>
+</html>

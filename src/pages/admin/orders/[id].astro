@@ -1,0 +1,29 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AdminSidebar from '../../../islands/AdminSidebar';
+import AdminOrderDetail from '../../../islands/AdminOrderDetail';
+
+export function getStaticPaths() {
+  // Pre-render known order IDs; additional orders resolved client-side via API
+  return [
+    { params: { id: '1' } },
+    { params: { id: '2' } },
+    { params: { id: '3' } },
+    { params: { id: '4' } },
+    { params: { id: '5' } },
+  ];
+}
+
+const { id } = Astro.params;
+---
+
+<AdminLayout title="Detail Order - PremiumStore Admin">
+  <div class="min-h-screen" style="background: var(--bg);">
+    <AdminSidebar client:load />
+    <main class="lg:pl-60 pt-14 lg:pt-0 transition-all duration-300">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <AdminOrderDetail client:load orderId={id || ''} />
+      </div>
+    </main>
+  </div>
+</AdminLayout>

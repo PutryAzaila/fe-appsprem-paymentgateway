@@ -1,0 +1,1 @@
+import{I as r}from"./Icon.uYrOMNVy.js";import{c as a,m as c}from"./web.siMQYRaN.js";var o=[["circle",{cx:"11",cy:"11",r:"8",key:"4ej97u"}],["path",{d:"m21 21-4.3-4.3",key:"1qie3q"}]],m=e=>a(r,c(e,{iconNode:o,name:"search"})),p=m;export{p as s};

@@ -1,0 +1,12 @@
+---
+import PublicLayout from '../layouts/PublicLayout.astro';
+import Navbar from '../islands/Navbar';
+import OrderStatusIsland from '../islands/OrderStatus';
+---
+
+<PublicLayout title="Cek Status Order - PremiumStore">
+  <Navbar client:idle />
+  <main class="min-h-screen pt-28 pb-16">
+    <OrderStatusIsland client:load />
+  </main>
+</PublicLayout>
